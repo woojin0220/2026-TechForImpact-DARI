@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(android.os.Bundle savedInstanceState) {
         registerPlugin(MlKitTranslationPlugin.class);
         registerPlugin(DocumentExportPlugin.class);
+        registerPlugin(PhotoStudioFinderPlugin.class);
         registerPlugin(OnDeviceLlmPlugin.class);
         super.onCreate(savedInstanceState);
     }

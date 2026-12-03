@@ -6,6 +6,8 @@ import {schedulerCopy,taskCopy,eventKindLabel,schedulerFrameCopy} from './copy';
 import {appointmentsByDate,blankWorkspace,draftRevision,dueDays,isTask,koreanDay,loadWorkspace,phases,presets,reconcileDraft,recordOutcome,saveWorkspace,setTask,taskDone,toggleLinked,validDate,validTime,type Appointment,type Kind,type LinkedTask,type Outcome,type Phase,type TaskId,type TaskState,type Workspace} from './model';
 import {SchedulerTour} from './SchedulerTour';
 import {exampleAppointments} from './examples';
+import {PhotoStudioHelp} from './PhotoStudioHelp';
+import {studioPlaces} from './photoStudio';
 import './scheduler.css';
 import '../community/community.css';
 
@@ -108,7 +110,7 @@ export function SchedulerWorkspace({language,ownerScope,headerAccessory,reposito
   {editor&&<EventEditor key={editor.id} language={language} event={editor} isNew={!state.events.some(e=>e.id===editor.id)} close={()=>setEditor(null)} readOnly={initial.error} onSave={event=>{const existing=state.events.some(e=>e.id===event.id);commit({...state,events:existing?state.events.map(e=>e.id===event.id?event:e):[...state.events,event]});setEditor(null);setView('agenda');setOpenEvent(event.id);setNotice(c.save);}} onRemove={()=>{if(window.confirm(c.confirmRemove)){commit({...state,events:state.events.filter(e=>e.id!==editor.id)});setEditor(null);}}}/>}
   {result&&<ResultEditor language={language} event={result} close={()=>setResult(null)} onSave={(outcome,date,note)=>{commit(recordOutcome(state,result.id,outcome,date,note));setResult(null);setShowHistory(true);markNotice();}}/>}
   {addTo&&<Modal title={c.addTask} close={()=>setAddTo(null)}><form onSubmit={e=>{e.preventDefault();const label=String(new FormData(e.currentTarget).get('label')??'').trim();if(!label)return;commit({...state,events:state.events.map(ev=>ev.id===addTo.id?{...ev,tasks:[...ev.tasks,{id:'custom-'+crypto.randomUUID(),label,done:false}]}:ev)});setAddTo(null);}}><label>{c.custom}<input name="label" maxLength={200} required/></label><Button variant="primary" type="submit">{c.save}</Button></form></Modal>}
-  {photo&&<Modal title={c.photoHelp} close={()=>setPhoto(false)}><div className="sw-photo-spec"><div aria-hidden="true">3.5 × 4.5cm</div><p lang="ko" dir="ltr">최근 6개월 이내 촬영한 3.5cm × 4.5cm 사진 1장이 필요합니다.</p>{language!=='ko'&&<p>{c.photoPhrase}</p>}<a href={FORM} target="_blank" rel="noopener noreferrer">{c.source}</a></div></Modal>}
+  {photo&&<Modal title={c.photoHelp} close={()=>setPhoto(false)}><PhotoStudioHelp language={language} places={studioPlaces(appointmentsByDate(state).concat(unknown))} source={FORM} sourceLabel={c.source}/></Modal>}
   {tour!==null&&!editor&&!result&&<SchedulerTour language={language} step={tour} onStep={changeTour} onClose={closeTour}/>}
  </section>;
  function markNotice(){setNotice(c.result);}
