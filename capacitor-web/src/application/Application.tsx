@@ -1,10 +1,11 @@
+import {webFeedbackBuild} from '../platform/feedbackBuild';
+import {WebFeedback,exampleSource} from './WebFeedback';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { intakeLanguages } from '../intakeCopy';
 import { localizedLabel } from '../form/localize';
 import { LanguageEntry } from '../app/LanguageEntry';
 import { appTexts } from '../app/texts';
-import { onDeviceLlm } from '../lib/onDeviceLlm';
 import { questions, questionGroups, sectionsForGroup, supportsConversation, isQuickQuestion, isCurrent, writtenAnswers, type Answer, type Question, type TranslationLanguage } from './model';
 import { sessionDraftRepository, type ApplicationDraftRepository } from './repository';
 import { useDraft } from './useDraft';
@@ -80,7 +81,6 @@ export default function Application({gate, headerAccessory, repository=guestRepo
   setCategoryId(applicationCategories.find(c=>Number(q.id.split('.')[0])>=c.from&&Number(q.id.split('.')[0])<=c.to)?.id??null);setGroupId(q.id.split('.')[0]);setSelected(isQuickQuestion(q)?null:q.id);
  },[openRequest,active,loaded,gate]);
  const [error,setError] = useState('');
- const [importing,setImporting] = useState(false);
  const main = useRef<HTMLElement>(null);
  const c = applicationCopy(language);
  const d=designCopy(language);
@@ -153,7 +153,7 @@ export default function Application({gate, headerAccessory, repository=guestRepo
    const korean=await translateAnswer(snapshot.source,snapshot.language,id,target);
    setAnswers(prev => ({...prev,[id]:{...prev[id],korean,translatedSource:snapshot.source,translatedTarget:target,translatedLanguage:snapshot.language}}));
    if(selectedRef.current===id){if(activeRef.current)scrollPositions.current[`${id}:write`]=window.scrollY;scrollPositions.current[`${id}:review`]=0;setReview(true);}
-  } catch (error) { setError(translationFailure(error,language,c.error)); } finally { setBusyId(null); }
+  } catch (error) { if(!(error instanceof Error && error.message==='TRANSLATION_CANCELLED'))setError(translationFailure(error,language,c.error)); } finally { setBusyId(null); }
  }
  async function exportApplication(format:ApplicationFileFormat) {
   if(busy || !entries.length) return;
@@ -166,10 +166,7 @@ export default function Application({gate, headerAccessory, repository=guestRepo
  }
  function returnToDownload(){setPendingExportId(null);setSelected(null);setGroupId(null);setCategoryId(null);setSetup(null);setReview(false);setError('');setDownloadOpen(true);window.scrollTo(0,0);}
  function openDownloadQuestion(id:string){const q=questions.find(q=>q.id===id);if(!q)return;setPendingExportId(id);setDownloadOpen(false);setSetup(null);setReview(!isQuickQuestion(q)&&isCurrent(answers[id],id));setCategoryId(applicationCategories.find(c=>Number(id.split('.')[0])>=c.from&&Number(id.split('.')[0])<=c.to)?.id??null);setGroupId(id.split('.')[0]);setSelected(isQuickQuestion(q)?null:id);setError('');if(isQuickQuestion(q))requestAnimationFrame(()=>{const target=document.getElementById(`question-${id}`);for(let node=target?.parentElement;node;node=node.parentElement)if(node instanceof HTMLDetailsElement)node.open=true;target?.scrollIntoView({block:'center'});});}
- async function importModel() {
-  setImporting(true);setError('');
-  try { await onDeviceLlm.importModel(); } catch { setError(c.error); } finally { setImporting(false); }
- }
+
  if(!loaded)return null;
  if(!language) return <><LanguageEntry texts={appTexts('en')} status={null} locked={false} onSelect={setLanguage}/>{storageError&&<p role="alert" className="application-warning">{c.storage}</p>}</>;
  if(gate) return <div className="application-page">{gate}</div>;
@@ -180,6 +177,11 @@ export default function Application({gate, headerAccessory, repository=guestRepo
  return <div className={`application-page${group || question ? ' application-writing' : ''}${question&&!showingIntro&&!review?' application-focused':''}${showingIntro?' application-onboarding':''}`} dir={['ar','fa'].includes(language)?'rtl':'ltr'}>
   <ScreenHeader className="application-header" titleClassName="application-brand" title={c.title} leading={(group||question||category)&&<BackButton className="application-back" label={pendingExportId?applicationDownloadCopy(language)[15]:review?d.edit:c.back} disabled={exporting} onClick={goBack}/>} actions={<div className="application-tools">{tourMode&&<button type="button" className="community-tour-entry" aria-label={refreshCopy(language).tour} onClick={()=>setReplayTour(tourMode)}>?</button>}{!question&&<SelectMenu label={c.language} value={language} disabled={busy} onChange={setLanguage} options={intakeLanguages.map(l=>({value:l.code,label:l.name}))}/>} {headerAccessory}</div>} />
   <main id="main" tabIndex={-1} ref={main} className="application-main">
+   {webFeedbackBuild&&<WebFeedback language={language} onExample={!group&&!question&&!category?()=>{
+    if(answers['14.2']?.source&&answers['14.2'].source!==exampleSource&&!window.confirm(language==='ko'?'14.2의 작성 내용을 가상 예시로 바꿀까요?':'Replace answer 14.2 with the fictional example?'))return;
+    setAnswers(prev=>({...prev,'14.2':{source:exampleSource,language:'en',targetLanguage:'ko',korean:'',translatedSource:''}}));
+    setCategoryId(applicationCategories.at(-1)!.id);setGroupId('14');setSelected('14.2');setReview(false);setSetup(null);setError('');
+   }:undefined}/>}
    {storageError && <p role="alert" className="application-warning">{c.storage}</p>}
    {error && <p role="alert" className="application-warning">{error}</p>}
    {showingIntro&&introQuestion?<QuestionIntro key={`${introQuestion.id}:${guidanceKey(introQuestion,language)}:${setup??'entry'}`} active={active} question={introQuestion} section={!question} language={language} sourceLanguage={introAnswer?.language??defaults.language} targetLanguage={introAnswer?.targetLanguage??defaults.target} acknowledged={acknowledged} settings={setup==='language'} confirmationRequired={requiresGuidance(introQuestion)} onFinish={finishIntro}/>:!question ? <>
@@ -208,7 +210,6 @@ export default function Application({gate, headerAccessory, repository=guestRepo
       <summary><span>{subsectionLabel(section.id,language,label(section.ko,section.en))}</span><span className="question-section-count">{count} / {section.questions.length}</span></summary>{items}
      </details>;
     })}</div>}
-    {group && <>{native&&<Button variant="secondary" disabled={busy||importing} onClick={()=>void importModel()}>{c.import}</Button>}</>}
    </> : <>
     <ol className="writing-progress" aria-label={c.title}><li aria-current={!review?'step':undefined} className={!review?'active':''}><span aria-hidden="true">01</span>{d.write}</li><li aria-current={review?'step':undefined} className={review?'active':''}><span aria-hidden="true">02</span>{d.review}</li></ol>
     {!wholeTable&&<p className="application-eyebrow">{label(question.sectionKo,question.sectionEn)}</p>}
@@ -218,8 +219,7 @@ export default function Application({gate, headerAccessory, repository=guestRepo
     <AnswerEditor key={question.id} question={question} answer={answer} language={language} busy={busy} review={review} onFields={updateFields} onSentence={updateSentence} onGuidance={()=>{remember();setSetup('guide');}} onSettings={()=>{remember();setSetup('language');}}
      onTranslate={()=>void translate()} onKorean={korean=>setAnswers(prev=>({...prev,[question.id]:{...prev[question.id],korean}}))}
      onConfirm={checked=>confirmAnswer(question.id,checked)} onEdit={()=>{remember();setReview(false);}} onSave={()=>pendingExportId===question.id?returnToDownload():leaveQuestion()}/>
-    {!review&&supportsConversation(question)&&<details className="conversation-option"><summary>{wc.entry}</summary><button className="secondary conversation-entry" disabled={busy} onClick={()=>setConversation(true)}>{wc.entry}<span aria-hidden="true">›</span></button></details>}
-    {native&&<Button variant="secondary" disabled={busy||importing} onClick={()=>void importModel()}>{c.import}</Button>}
+    {!native&&!webFeedbackBuild&&!review&&supportsConversation(question)&&<details className="conversation-option"><summary>{wc.entry}</summary><button className="secondary conversation-entry" disabled={busy} onClick={()=>setConversation(true)}>{wc.entry}<span aria-hidden="true">›</span></button></details>}
 
    </>}
   </main>
