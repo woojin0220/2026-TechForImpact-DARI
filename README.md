@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="#주요-기능">주요 기능</a> ·
+  <a href="https://github.com/woojin0220/2026-TechForImpact-DARI/releases/download/local-drafts-20261204/DARI-Android-20261204.apk">Android APK 받기</a> ·
   <a href="https://jwl112.github.io/dari-feedback-preview/">웹 체험판 열기</a> ·
   <a href="#설치-및-실행">설치 및 실행</a> ·
   <a href="https://github.com/woojin0220/2026-TechForImpact-DARI/raw/refs/heads/main/docs/assets/dari-demo.mp4">데모 영상 보기</a>
@@ -103,11 +104,19 @@
 
 ### 바로 체험하기
 
-**[웹 체험판 열기 →](https://jwl112.github.io/dari-feedback-preview/)**
+| 사용 환경 | 설치·체험 |
+|---|---|
+| **Android 앱** | [APK 받기](https://github.com/woojin0220/2026-TechForImpact-DARI/releases/download/local-drafts-20261204/DARI-Android-20261204.apk) · [카톡 전송용 ZIP](https://github.com/woojin0220/2026-TechForImpact-DARI/releases/download/local-drafts-20261204/DARI-Android-20261204.zip) |
+| **iPhone·모바일 웹** | [웹 체험판 열기](https://jwl112.github.io/dari-feedback-preview/) |
+| **웹 배포 파일** | [정적 빌드 ZIP](https://github.com/woojin0220/2026-TechForImpact-DARI/releases/download/local-drafts-20261204/DARI-iPhone-web-20261204.zip) |
 
-설치·로그인 없이 가상 데이터와 번역 예시로 사용 흐름을 확인할 수 있습니다. iPhone은 Safari에서 **공유 → 홈 화면에 추가**로 앱처럼 실행할 수 있습니다.
+**Android:** 기존 체험 앱 위에 업데이트 설치할 수 있습니다. Google ML Kit 온디바이스 번역과 같은 기기에서의 암호화 이어쓰기를 포함합니다. 표시 버전은 `1.0.1-feedback.20261204`입니다.
 
-### 최신 소스 실행하기
+**iPhone:** Safari에서 웹 체험판을 열고 **공유 → 홈 화면에 추가**로 실행합니다. 웹은 가상 체험 계정과 고정 번역 예시를 사용합니다.
+
+[설치 안내·전체 다운로드](https://github.com/woojin0220/2026-TechForImpact-DARI/releases/tag/local-drafts-20261204) · [배포 버전 소스](https://github.com/woojin0220/2026-TechForImpact-DARI/tree/feat/persistent-local-drafts-20261204)
+
+### main 개발 소스 실행하기
 
 필요 환경: **Node.js 22 이상 · npm · Git**
 
