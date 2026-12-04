@@ -11,6 +11,7 @@ export function useDraft(repository: ApplicationDraftRepository,initialLanguage=
  const setAnswers=useCallback((update:SetStateAction<Answers>)=>setRawAnswers(previous=>invalidateChangedReviews(previous,typeof update==='function'?update(previous):update)),[]);
  const [loaded,setLoaded]=useState(false);
  const [storageError,setStorageError]=useState(false);
+ const [saving,setSaving]=useState(false);
  const writable=useRef(false);
  const revision=useRef(0);
  const write=useMemo(()=>draftWriter(repository),[repository]);
@@ -26,9 +27,10 @@ export function useDraft(repository: ApplicationDraftRepository,initialLanguage=
  useEffect(()=>{
   if(!loaded||!writable.current||!language)return;
   const current=++revision.current;
+  setSaving(true);
   void write({version:1,language,answers}).then(()=>{
-   if(revision.current===current)setStorageError(false);
-  }).catch(()=>{if(revision.current===current)setStorageError(true);});
+   if(revision.current===current){setStorageError(false);setSaving(false);}
+  }).catch(()=>{if(revision.current===current){setStorageError(true);setSaving(false);}});
  },[language,answers,loaded,write]);
- return {language,setLanguage,answers,setAnswers,loaded,storageError};
+ return {language,setLanguage,answers,setAnswers,loaded,storageError,saving};
 }

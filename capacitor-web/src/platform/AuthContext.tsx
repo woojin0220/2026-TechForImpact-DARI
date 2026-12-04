@@ -31,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [testAccount, setTestAccount] = useState<Account | null>(null);
   const [entryRevision,setEntryRevision]=useState(0);
   const sessionOwner=useRef<string|null|undefined>(undefined);
+  const accountLoadRevision=useRef(0);
   const exitSupervisor = useCallback(() => {
     try { sessionStorage.removeItem(TEST_ACCOUNT_KEY); } catch { /* Memory-only exit still works. */ }
     setSandbox(null); setTestAccount(null);
@@ -54,19 +55,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!client) return;
     let active = true;
-    client.auth.getSession().then(({ data }) => { if (active) {if(sessionOwner.current===undefined)sessionOwner.current=data.session?.user.id??null;setSession(data.session);} });
-    const { data } = client.auth.onAuthStateChange((event, next) => { if (active) {if(event==='SIGNED_IN'&&sessionOwner.current===null&&next)setEntryRevision(previous=>previous+1);sessionOwner.current=next?.user.id??null;setSession(next);} });
+    client.auth.getSession().then(({ data }) => { if (active&&sessionOwner.current===undefined) {sessionOwner.current=data.session?.user.id??null;setSession(data.session);} });
+    const { data } = client.auth.onAuthStateChange((event, next) => { if (active) {
+      if(event==='SIGNED_IN'&&sessionOwner.current===null&&next)setEntryRevision(previous=>previous+1);
+      const owner=next?.user.id??null;
+      if(owner!==sessionOwner.current||event==='SIGNED_OUT'){
+        accountLoadRevision.current++;
+        setState(next?{status:'loading'}:{status:'signedOut'});
+      }
+      sessionOwner.current=owner;setSession(next);
+    } });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, [client]);
 
   const load = useCallback(async (current: Session | null | undefined) => {
     if (!api) return;
+    const revision=++accountLoadRevision.current;
     if (current === undefined) { setState({ status: 'loading' }); return; }
     if (!current) { setState({ status: 'signedOut' }); return; }
     try {
       const account = await api.loadAccount(current.user.id, current.user.email ?? '');
+      if(revision!==accountLoadRevision.current||sessionOwner.current!==current.user.id)return;
       setState({ status: 'signedIn', session: current, account });
-    } catch { setState({ status: 'error', session: current }); }
+    } catch { if(revision===accountLoadRevision.current&&sessionOwner.current===current.user.id)setState({ status: 'error', session: current }); }
   }, [api]);
 
   useEffect(() => { void load(session); }, [session, load]);

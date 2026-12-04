@@ -5,6 +5,7 @@ import { useAuth, type AuthState } from '../platform/AuthContext';
 import { onboardingNeeds } from '../platform/account';
 import type { AccountCopy } from '../platform/accountCopy';
 import { devSupervisorCopyFor } from '../platform/devSupervisorCopy';
+import {eraseLocalDraft} from '../application/localDraftRepository';
 
 /** True until the member is signed in with a finished, active profile. Every tab needs an account. */
 export function needsSignIn(state: AuthState) {
@@ -39,6 +40,6 @@ export function ProfilePanel({ copy, language, onClose }: { copy: AccountCopy; l
   const { api, refresh, state } = useAuth();
   return <main className="account-main profile-panel" tabIndex={-1}>
     {state.status === 'development' && <p className="dev-supervisor-profile" role="status">{devSupervisorCopyFor(language).profile.replace('{id}', state.account.profile.user_id)}</p>}
-    <AuthGate copy={copy} language={language}>{account => api && <AccountScreen copy={copy} account={account} api={api} language={language} onBack={onClose} onChanged={() => void refresh()} />}</AuthGate>
+    <AuthGate copy={copy} language={language}>{account => api && <AccountScreen copy={copy} account={account} api={{...api,async deleteAccount(){await api.deleteAccount();await eraseLocalDraft({userId:account.profile.user_id});}}} language={language} onBack={onClose} onChanged={() => void refresh()} />}</AuthGate>
   </main>;
 }

@@ -38,12 +38,13 @@ import {homeCopy,applicationCategories} from './homeCopy';
 import {ApplicationTour} from './ApplicationTour';
 import {applicationTourKey,needsApplicationTour,finishApplicationTour,type ApplicationTourMode} from './tour';
 import {refreshCopy} from '../community/refreshCopy';
+import {DraftSaveStatus} from './DraftSaveStatus';
 import '../community/community.css';
 
 const NarrativeWorkspace=lazy(()=>import('./NarrativeWorkspace').then(module=>({default:module.NarrativeWorkspace})));
 const guestRepository=sessionDraftRepository({userId:null});
 export default function Application({gate, headerAccessory, repository=guestRepository,initialLanguage,active=true,openRequest}: {gate?: ReactNode; headerAccessory?: ReactNode; repository?: ApplicationDraftRepository;initialLanguage?:string;active?:boolean;openRequest?:{revision:number;question?:string;download?:boolean}|null}) {
- const {language,setLanguage,answers,setAnswers,loaded,storageError}=useDraft(repository,initialLanguage);
+ const {language,setLanguage,answers,setAnswers,loaded,storageError,saving}=useDraft(repository,initialLanguage);
  const [welcome,setWelcome]=useState(()=>needsCommunityWelcome(repository.scope,'application'));
  useEffect(()=>setWelcome(needsCommunityWelcome(repository.scope,'application')),[repository.scope]);
  const [conversation,setConversation]=useState(false);
@@ -182,6 +183,7 @@ export default function Application({gate, headerAccessory, repository=guestRepo
     setAnswers(prev=>({...prev,'14.2':{source:exampleSource,language:'en',targetLanguage:'ko',korean:'',translatedSource:''}}));
     setCategoryId(applicationCategories.at(-1)!.id);setGroupId('14');setSelected('14.2');setReview(false);setSetup(null);setError('');
    }:undefined}/>}
+   {loaded&&!storageError&&<DraftSaveStatus language={language} saving={saving} persistent={repository.persistence==='device'}/>}
    {storageError && <p role="alert" className="application-warning">{c.storage}</p>}
    {error && <p role="alert" className="application-warning">{error}</p>}
    {showingIntro&&introQuestion?<QuestionIntro key={`${introQuestion.id}:${guidanceKey(introQuestion,language)}:${setup??'entry'}`} active={active} question={introQuestion} section={!question} language={language} sourceLanguage={introAnswer?.language??defaults.language} targetLanguage={introAnswer?.targetLanguage??defaults.target} acknowledged={acknowledged} settings={setup==='language'} confirmationRequired={requiresGuidance(introQuestion)} onFinish={finishIntro}/>:!question ? <>

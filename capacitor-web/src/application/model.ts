@@ -57,8 +57,11 @@ export function writtenAnswers(answers: Answers) {
 }
 export const ANSWERS_KEY = 'dari.question-translations.v1';
 export function loadAnswers(key = ANSWERS_KEY): { language: string; answers: Answers; problem?: boolean } {
+  try { return parseSavedAnswers(sessionStorage.getItem(key)); }
+  catch { return { language: '', answers: {}, problem: true }; }
+}
+export function parseSavedAnswers(raw: string | null): { language: string; answers: Answers; problem?: boolean } {
   try {
-    const raw = sessionStorage.getItem(key);
     if (!raw) return { language: '', answers: {} };
     const saved = JSON.parse(raw);
     if (!saved || !['ko','en','fr','ru','ar','fa'].includes(saved.language) || typeof saved.answers !== 'object' || !saved.answers) throw Error();

@@ -500,3 +500,6 @@
 .application-page .download-file-button{width:100%;display:flex;justify-content:space-between;min-height:50px;font-size:14px}
 
 .web-feedback-note{padding:14px 16px;margin:0 0 20px;background:#f5f6f7;border-radius:14px;font-size:13px;line-height:1.65;overflow-wrap:anywhere}.web-feedback-note strong{font-size:13px}.web-feedback-note p{margin:5px 0 10px;color:#626872}.web-feedback-note button{width:100%;font-size:14px}
+/* Confirm completion only after the device storage transaction finishes. */
+.application-save-status{font-size:12px;line-height:1.65;color:#657078;margin:0 0 14px;overflow-wrap:anywhere}
+.application-save-status[data-saving=true]{color:#875021}

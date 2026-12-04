@@ -8,6 +8,7 @@ export type ApplicationDraft = { version: 1; language: string; answers: Answers 
  * No automatic guest upload or account-to-account copy is performed. */
 export interface ApplicationDraftRepository {
  readonly scope: string;
+ readonly persistence?: 'device';
  load(): Promise<ApplicationDraft | null>;
  save(draft: ApplicationDraft): Promise<void>;
 }

@@ -1,7 +1,7 @@
 param(
  [string]$JdkHome = $env:JAVA_HOME,
- [int]$VersionCode = 20261204,
- [string]$VersionName = '1.0.0-feedback.20261204'
+ [int]$VersionCode = 20261205,
+ [string]$VersionName = '1.0.1-feedback.20261204'
 )
 $ErrorActionPreference = 'Stop'
 if (-not $JdkHome -or -not (Test-Path (Join-Path $JdkHome 'bin/java.exe'))) { throw 'Set JAVA_HOME to a JDK 21 installation or pass -JdkHome.' }
